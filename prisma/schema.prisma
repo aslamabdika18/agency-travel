@@ -1,0 +1,346 @@
+// Wandera — Luxury Travel Commerce & Editorial Platform
+// Prisma Schema — PostgreSQL + Prisma 7 + @prisma/adapter-pg
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  USER
+}
+
+enum BookingStatus {
+  DRAFT
+  PENDING_PAYMENT
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  FULL
+  DEPOSIT
+  PARTIAL
+}
+
+enum PaymentChannel {
+  QRIS
+  BANK_TRANSFER
+  E_WALLET
+  CREDIT_CARD
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+enum ArticleStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum DestinationStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+// ─── Auth Models (Better Auth — required tables, do not rename fields) ────────
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String?
+  avatarUrl     String?
+  role          Role     @default(USER)
+  emailVerified Boolean  @default(false)
+  phone         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  sessions  Session[]
+  accounts  Account[]
+  bookings  Booking[]
+  wishlists Wishlist[]
+  reviews   Review[]
+  articles  Article[]
+  assets    MediaAsset[]
+  image     String?
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String    @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime? @default(now())
+  updatedAt  DateTime? @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ─── Destination Models ───────────────────────────────────────────────────────
+
+model Destination {
+  id                String            @id @default(cuid())
+  slug              String            @unique
+  title_en          String
+  title_id          String
+  tagline_en        String
+  tagline_id        String
+  description_en    String
+  description_id    String
+  location_en       String
+  location_id       String
+  region            String
+  price             Decimal
+  priceDeposit      Decimal?
+  availabilitySlots Int               @default(0)
+  minTravelers      Int               @default(1)
+  maxTravelers      Int               @default(20)
+  durationDays      Int
+  durationNights    Int
+  thumbnailUrl      String?
+  coverUrl          String?
+  status            DestinationStatus @default(DRAFT)
+  featured          Boolean           @default(false)
+  seoTitle_en       String?
+  seoTitle_id       String?
+  seoDescription_en String?
+  seoDescription_id String?
+  seoKeywords       String?
+  ogImageUrl        String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  images    DestinationImage[]
+  itinerary Itinerary[]
+  bookings  Booking[]
+  wishlists Wishlist[]
+  reviews   Review[]
+}
+
+model DestinationImage {
+  id            String      @id @default(cuid())
+  destinationId String
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  url           String
+  altText_en    String
+  altText_id    String
+  isCover       Boolean     @default(false)
+  sortOrder     Int         @default(0)
+  mediaType     MediaType   @default(IMAGE)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model Itinerary {
+  id             String      @id @default(cuid())
+  destinationId  String
+  destination    Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  day            Int
+  title_en       String
+  title_id       String
+  description_en String
+  description_id String
+  sortOrder      Int         @default(0)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+}
+
+// ─── Article Model ────────────────────────────────────────────────────────────
+
+model Article {
+  id                 String        @id @default(cuid())
+  slug               String        @unique
+  title_en           String
+  title_id           String
+  excerpt_en         String
+  excerpt_id         String
+  body_en            String
+  body_id            String
+  coverUrl           String?
+  category           String?
+  tags               String?
+  authorId           String
+  author             User          @relation(fields: [authorId], references: [id])
+  status             ArticleStatus @default(DRAFT)
+  featured           Boolean       @default(false)
+  publishedAt        DateTime?
+  readingTimeMinutes Int?
+  viewCount          Int           @default(0)
+  seoTitle_en        String?
+  seoTitle_id        String?
+  seoDescription_en  String?
+  seoDescription_id  String?
+  seoKeywords        String?
+  ogImageUrl         String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+}
+
+// ─── Booking Models ───────────────────────────────────────────────────────────
+
+model Booking {
+  id            String        @id @default(cuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id])
+  destinationId String
+  destination   Destination   @relation(fields: [destinationId], references: [id])
+  bookingCode   String        @unique
+  bookingStatus BookingStatus @default(DRAFT)
+  travelDate    DateTime
+  travelers     Int
+  totalPrice    Decimal
+  notes         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  payments        Payment[]
+  travelerDetails TravelerDetail[]
+  reviews         Review[]
+}
+
+model TravelerDetail {
+  id             String    @id @default(cuid())
+  bookingId      String
+  booking        Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  fullName       String
+  email          String
+  phone          String
+  passportNumber String?
+  nationality    String?
+  dateOfBirth    DateTime?
+  isLeader       Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model Payment {
+  id                    String          @id @default(cuid())
+  bookingId             String
+  booking               Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  paymentStatus         PaymentStatus   @default(PENDING)
+  paymentMethod         PaymentMethod
+  paymentChannel        PaymentChannel?
+  amount                Decimal
+  midtransOrderId       String?         @unique
+  midtransTransactionId String?
+  midtransToken         String?
+  midtransRedirectUrl   String?
+  paidAt                DateTime?
+  expiredAt             DateTime?
+  webhookPayload        String?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+}
+
+// ─── Engagement Models ────────────────────────────────────────────────────────
+
+model Wishlist {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destinationId String
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+
+  @@unique([userId, destinationId])
+}
+
+model Review {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destinationId String
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  bookingId     String?
+  booking       Booking?    @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  rating        Int
+  body_en       String?
+  body_id       String?
+  isVerified    Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([userId, destinationId])
+}
+
+// ─── Media Model ──────────────────────────────────────────────────────────────
+
+model MediaAsset {
+  id               String    @id @default(cuid())
+  uploadedById     String
+  uploadedBy       User      @relation(fields: [uploadedById], references: [id])
+  filename         String
+  originalFilename String
+  url              String
+  mimeType         String
+  sizeBytes        Int
+  mediaType        MediaType
+  altText_en       String?
+  altText_id       String?
+  folder           String?
+  width            Int?
+  height           Int?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}

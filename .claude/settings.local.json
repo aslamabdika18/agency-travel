@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx tsc *)",
+      "Bash(npx next *)",
+      "Bash(findstr -i prisma)",
+      "Bash(pnpm prisma *)",
+      "Bash(Get-ChildItem \"d:\\\\Aslam Abdika\\\\agency-travel\\\\src\" -Recurse)",
+      "Bash(Select-Object FullName)",
+      "Bash(Format-List)",
+      "Bash(cd /d \"d:\\\\Aslam Abdika\\\\agency-travel\")",
+      "Bash(Get-ChildItem -Recurse -Force)",
+      "Bash(Select-Object -ExpandProperty FullName)",
+      "Bash(pnpm dlx *)",
+      "Bash(pnpm tsc *)",
+      "Bash(pnpm dev *)",
+      "Bash(Get-ChildItem -Path \"d:\\\\Aslam Abdika\\\\agency-travel\" -Recurse -Directory)",
+      "Bash(Sort-Object)",
+      "WebFetch(domain:better-auth.com)"
+    ]
+  }
+}
